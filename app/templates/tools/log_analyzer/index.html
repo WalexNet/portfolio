@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Analizador de logs Linux | WalexNET{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tool-common.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/log-analyzer.css') }}">
+
+{% set tool_title = "ANALIZADOR DE LOGS LINUX" %}
+{% set tool_description = "Examina syslog, auth.log, registros de systemd y accesos de Nginx sin instalar agentes." %}
+{% set tool_icon = "bi-journal-text" %}
+{% set tool_icon_image = "img/tools/log-analyzer-hero.png" %}
+{% include "tools/_components/hero.html" %}
+
+<main class="container log-main">
+  <a class="log-back" href="{{ url_for('tools.index') }}"><i class="bi bi-arrow-left"></i> Volver a Herramientas</a>
+  <section class="log-panel" aria-labelledby="input-title">
+    <h2 id="input-title">Registros para analizar</h2>
+    <p class="log-muted">Selecciona un archivo de texto o pega su contenido. Máximo 5 MiB o 50.000 líneas. El análisis se realiza en esta petición y no se almacena el archivo.</p>
+    {% if error %}<div class="log-alert" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="log-form">
+      <div class="log-field"><label for="logfile">Archivo de logs</label><input id="logfile" type="file" name="logfile" accept=".log,.txt,.out,text/plain"></div>
+      <div class="log-field"><label for="logtext">O pega el contenido</label><textarea id="logtext" name="logtext" rows="8" placeholder="Nov 30 18:15:12 server sshd[1123]: Failed password for invalid user test from 203.0.113.8 port 51112 ssh2"></textarea></div>
+      <div class="log-filters">
+        <div class="log-field"><label for="severity">Gravedad</label><select id="severity" name="severity"><option value="all" {% if filters.severity == 'all' %}selected{% endif %}>Todas</option><option value="critical" {% if filters.severity == 'critical' %}selected{% endif %}>Crítica</option><option value="warning" {% if filters.severity == 'warning' %}selected{% endif %}>Advertencia</option><option value="info" {% if filters.severity == 'info' %}selected{% endif %}>Informativa</option></select></div>
+        <div class="log-field"><label for="service">Servicio contiene</label><input id="service" name="service" maxlength="100" value="{{ filters.service }}" placeholder="sshd, kernel, nginx..."></div>
+        <div class="log-field"><label for="term">Buscar texto</label><input id="term" name="term" maxlength="150" value="{{ filters.term }}" placeholder="failed, error, IP..."></div>
+      </div>
+      <button class="log-submit" type="submit"><i class="bi bi-search"></i> Analizar registros</button>
+    </form>
+  </section>
+
+  {% if result %}
+  <section class="log-results" aria-labelledby="results-title">
+    <h2 id="results-title">Resultados del análisis</h2>
+    <div class="log-stats">
+      <div class="log-stat"><span>Eventos totales</span><strong>{{ result.total }}</strong></div>
+      <div class="log-stat"><span>Críticos</span><strong>{{ result.levels.get('critical', 0) }}</strong></div>
+      <div class="log-stat"><span>Advertencias</span><strong>{{ result.levels.get('warning', 0) }}</strong></div>
+      <div class="log-stat"><span>Coincidencias</span><strong>{{ result.matched }}</strong></div>
+    </div>
+    <div class="log-columns">
+      <article class="log-panel"><h3>Detecciones</h3>
+        {% if result.detections %}<ul class="log-summary">{% for name, count in result.detections %}<li><span>{{ name }}</span><strong>{{ count }}</strong></li>{% endfor %}</ul>{% else %}<p class="log-muted">No se han detectado patrones conocidos.</p>{% endif %}
+      </article>
+      <article class="log-panel"><h3>Servicios más frecuentes</h3>
+        <ul class="log-summary">{% for name, count in result.top_services %}<li><span>{{ name }}</span><strong>{{ count }}</strong></li>{% endfor %}</ul>
+      </article>
+      <article class="log-panel"><h3>Direcciones IP</h3>
+        {% if result.top_ips %}<ul class="log-summary">{% for name, count in result.top_ips %}<li><span>{{ name }}</span><strong>{{ count }}</strong></li>{% endfor %}</ul>{% else %}<p class="log-muted">No se encontraron direcciones IPv4.</p>{% endif %}
+      </article>
+    </div>
+    <article class="log-panel"><h3>Eventos filtrados</h3>
+      <p class="log-muted">Se muestran {{ result.displayed }} de {{ result.matched }} coincidencias. {% if result.truncated %}Se limita la tabla a 300 registros por rendimiento.{% endif %}</p>
+      <div class="log-table-wrap"><table class="log-table"><thead><tr><th>Línea</th><th>Fecha</th><th>Servicio</th><th>Nivel</th><th>Mensaje</th></tr></thead><tbody>
+      {% for ev in result.events %}<tr><td>{{ ev.line }}</td><td>{{ ev.date }}</td><td>{{ ev.service }}</td><td><span class="log-level log-level-{{ ev.severity }}">{{ ev.severity }}</span></td><td class="log-message">{{ ev.message }}</td></tr>{% else %}<tr><td colspan="5">Ningún evento coincide con los filtros.</td></tr>{% endfor %}
+      </tbody></table></div>
+    </article>
+    <p class="log-note">Las detecciones son heurísticas: un mensaje clasificado como crítico no confirma por sí solo un incidente. Las estadísticas generales corresponden a todo el archivo; los filtros afectan a la tabla de eventos.</p>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

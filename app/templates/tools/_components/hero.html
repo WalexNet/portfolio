@@ -1,6 +1,6 @@
 <link
   rel="stylesheet"
-  href="{{ url_for('static', filename='css/tool-common.css', v='2') }}"
+  href="{{ url_for('static', filename='css/tool-common.css', v='3') }}"
 >
 
 <section class="hero hero-inner section dark-background tool-hero">
@@ -10,7 +10,16 @@
       <div class="col-lg-3 d-none d-lg-block">
         <div class="tool-hero-graphic" aria-hidden="true">
           <div class="tool-hero-symbol">
-            <i class="bi {{ tool_icon }}"></i>
+            {% if tool_icon_image is defined and tool_icon_image %}
+              <img
+                src="{{ url_for('static', filename=tool_icon_image) }}"
+                class="tool-hero-image"
+                alt=""
+                aria-hidden="true"
+              >
+            {% else %}
+              <i class="bi {{ tool_icon }}"></i>
+            {% endif %}
           </div>
 
           <span class="tool-hero-node node-one"></span>

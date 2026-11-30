@@ -1,52 +1,44 @@
-# Validador Docker Compose — integración Portfolio Web
+# Analizador de logs Linux — integración en Portfolio Web
 
-Descomprimir el ZIP en la raíz del repositorio. Contiene únicamente **archivos nuevos**; no sobrescribe app/__init__.py, tools.html ni requirements.txt.
+Versión inicial: análisis de syslog, auth.log, journal exportado en texto y formato Nginx combined.
 
-## 1. Dependencia
+## Archivos
 
-Verificar PyYAML en el entorno y `requirements.txt`:
+Los archivos del ZIP conservan rutas desde la raíz de Portfolio Web. Solo añade archivos nuevos; **no sustituye** `app/__init__.py`, `app/templates/tools.html` ni estilos compartidos.
 
-```bash
-python -c 'import yaml; print(yaml.__version__)'
-```
+## 1. Registro del blueprint
 
-Si falta: `pip install PyYAML` y registrar `PyYAML` en `requirements.txt` antes del próximo build de imagen.
-
-## 2. Registrar blueprint centralizado
-
-En `app/__init__.py`, **dentro de `create_app()`**, junto a los demás imports de blueprints:
+En `app/__init__.py`, dentro de la función de creación de Flask y junto a los registros de otras herramientas, añade:
 
 ```python
-from app.tools.compose_validator import compose_validator_bp
+from app.tools.log_analyzer import log_analyzer_bp
+app.register_blueprint(log_analyzer_bp)
 ```
 
-En el mismo bloque en el que se llama a `app.register_blueprint(...)`:
+Adapta la indentación al bloque existente y evita registrar el mismo blueprint dos veces. El endpoint será `log_analyzer.index`, ruta `/tools/log-analyzer/`.
 
-```python
-app.register_blueprint(compose_validator_bp)
-```
+## 2. Catálogo
 
-Se deja fuera del ZIP porque hay que insertar las líneas en las posiciones reales de tu archivo vigente.
+En `app/templates/tools.html`, añade la tarjeta siguiendo una tarjeta existente, respetando la cuadrícula, filtros y enlaces a tutoriales. Usa:
 
-## 3. Confirmar bloque Jinja
+- Ruta: `{{ url_for('log_analyzer.index') }}`
+- Categoría: Sistemas / Seguridad
+- Etiquetas: Linux, Logs, Syslog, SSH, Nginx, Seguridad
+- Título: Analizador de logs Linux
+- Texto: Analiza registros de Linux, detecta errores, autenticaciones fallidas, eventos críticos y direcciones IP frecuentes.
 
-La plantilla usa `{% extends 'base.html' %}` y `{% block content %}`. Si el bloque principal de tu `base.html` tiene otro nombre, adaptar **solo** ese bloque a la estructura real. El archivo CSS es independiente.
+Para el tutorial futuro: incorpora el slug real en el diccionario `tutorial_slugs` del principio de `tools.html` y muestra «Ver tutorial» solo si está publicado, usando `published_tutorials` como en las demás tarjetas. No inventes el slug antes de publicarlo.
 
-## 4. Prueba mínima
+## 3. Verificación esencial
 
 ```bash
-python -m compileall -q app/tools/compose_validator
-python -c 'import yaml; print("PyYAML OK")'
-flask routes | grep compose_validator
-pytest -q tests/test_compose_validator.py
+python -m compileall -q app/tools/log_analyzer
+flask routes | grep log_analyzer
+pytest -q tests/test_log_analyzer.py
 ```
 
-Ruta: `/tools/compose-validator/` y endpoint: `compose_validator.index`.
+No se requieren dependencias adicionales a Flask. Los archivos analizados no se guardan. No se debe subir información sensible o privada a una instalación pública sin autorización. El redactor oculta patrones básicos `token=...`, pero no garantiza anonimización de IP, nombres ni otros secretos.
 
-## 5. Catálogo
+## Compatibilidad del template
 
-No se toca `app/templates/tools.html` porque debe conservarse la versión más reciente (filtros, slug de tutorial y grid 260px / flexible / 220px). Tras validar la herramienta, agregar tarjeta con etiqueta Docker / DevOps e imagen transparente y asociar el slug del artículo cuando se publique.
-
-## Alcance
-
-Analizador **estático**, no ejecuta Docker ni utiliza archivos externos. Puede producir recomendaciones que no apliquen a cada caso; las colisiones por puertos variables/rangos y los YAML Compose con etiquetas de merge especiales no se resuelven completamente. Complementar con `docker compose config -q` sobre el proyecto real.
+Esta versión usa `{% extends 'base.html' %}` y `{% block content %}` y define un hero local. Si el resto del proyecto emplea otro bloque de contenido o exige el componente compartido `tools/_components/hero.html`, adapta exclusivamente el bloque de Hero al contrato real de ese componente antes de desplegar. No se pudo comprobar el contrato del template compartido en esta sesión.
